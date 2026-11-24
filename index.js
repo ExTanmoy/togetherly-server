@@ -89,3 +89,11 @@ app.get('/joined/:email', async (req, res) =>  {
   const result  = await joinedEventCollection.find({email:email}).toArray();
   res.send(result)
 })
+
+app.get('/', (req, res) => {
+    res.send({message:'This is get api'})
+})
+
+app.listen(PORT, () => {
+    console.log(`server is running at ${PORT}`);
+})
