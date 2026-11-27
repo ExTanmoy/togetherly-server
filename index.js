@@ -28,7 +28,7 @@ const eventCollection = db.collection("event");
 const joinedEventCollection = db.collection("joined-user");
 
 const JWKS = createRemoteJWKSet(
-  new URL(`${process.env.NEXT_PUBLIC_APP_URL}/api/auth/jwks`),
+  new URL(`${process.env.CLIENT_URL}/api/auth/jwks`),
 );
 
 // Middleware
@@ -65,7 +65,11 @@ app.get("/events", async (req, res) => {
   res.send(result);
 });
 
-
+// // db to featured section using limit operator of mongodb (short mathod)
+// app.get("/upcoming", async (req, res) => {
+//   const result = await eventCollection.find().limit(5).toArray();
+//   res.send(result);
+// });
 
 // for featured events section of homepage using .limit() operator of mongodb based on date
 app.get("/events/upcoming", async (req, res) => {
@@ -157,3 +161,5 @@ app.get("/", (req, res) => {
 app.listen(PORT, () => {
   console.log(`server is running at ${PORT}`);
 });
+
+export default app
