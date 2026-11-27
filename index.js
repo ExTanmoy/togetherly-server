@@ -27,7 +27,9 @@ const db = mongoClient.db("togetherly");
 const eventCollection = db.collection("event");
 const joinedEventCollection = db.collection("joined-user");
 
-const JWKS = createRemoteJWKSet(new URL(`${process.env.NEXT_PUBLIC_APP_URL}/api/auth/jwks`));
+const JWKS = createRemoteJWKSet(
+  new URL(`${process.env.NEXT_PUBLIC_APP_URL}/api/auth/jwks`),
+);
 
 // Middleware
 const verifyToken = async (req, res, next) => {
@@ -41,16 +43,14 @@ const verifyToken = async (req, res, next) => {
   if (!token) {
     return res.status(401).send({ msg: "Unauthorized" });
   }
-  
 
   try {
-    const {payload} = await jwtVerify(token, JWKS)
+    const { payload } = await jwtVerify(token, JWKS);
     next();
   } catch (error) {
     return res.status(401).send({ msg: "Server Error!" });
   }
 };
-
 
 // form data to db
 app.post("/create", verifyToken, async (req, res) => {
@@ -65,12 +65,39 @@ app.get("/events", async (req, res) => {
   res.send(result);
 });
 
-app.get("/event/:id", verifyToken, async (req, res) => {
+
+
+// for featured events section of homepage using .limit() operator of mongodb based on date
+app.get("/events/upcoming", async (req, res) => {
+  try {
+    // Today's date in YYYY-MM-DD format (to match the date input of the Create Event Page)
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const todayStr = `${year}-${month}-${day}`;
+
+    const upcomingEvents = await eventCollection
+      .find({ date: { $gte: todayStr } }) // Today or future event
+      .sort({ date: 1 }) // Closest upcoming events first, sorted by date.
+      .limit(6) // MongoDB .limit(6) operator
+      .toArray();
+
+    res.send(upcomingEvents);
+  } catch (error) {
+    console.error("Error fetching upcoming events:", error);
+    res.status(500).send({ message: "Failed to fetch upcoming events" });
+  }
+});
+
+// Showing in event details page
+app.get("/event/:id", async (req, res) => {
   const { id } = req.params;
   const result = await eventCollection.findOne({ _id: new ObjectId(id) });
   res.send(result);
 });
 
+// Edit event in manage section
 app.patch("/event/:id", verifyToken, async (req, res) => {
   const { id } = req.params;
   const updatedData = req.body;
